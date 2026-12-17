@@ -66,6 +66,10 @@ export interface Catalog {
   providers(): readonly string[]
   /** The first model id of a provider, or `undefined` when it has none. */
   firstModel(provider: string): string | undefined
+  /** Whether the catalog lists this model id for the provider. */
+  hasModel(provider: string, id: string): boolean
+  /** The wire protocol most of a provider's catalog models use, or `undefined` when it has none. */
+  dominantApi(provider: string): string | undefined
 }
 
 /** What the user asked for on the command line. */
@@ -110,10 +114,26 @@ function keyEnvOf(provider: string): readonly string[] {
   return KEY_ENV[provider] ?? [`${provider.replace(/[^A-Za-z0-9]+/gu, '_').toUpperCase()}_API_KEY`]
 }
 
-function modelFor(provider: string, flags: LlmFlags, catalog: Catalog): string {
-  const model = flags.model ?? DEFAULT_MODEL[provider] ?? catalog.firstModel(provider)
+function nonEmpty(value: string | undefined): string | undefined {
+  return value === undefined || value === '' ? undefined : value
+}
+
+function modelFor(provider: string, explicitModel: string | undefined, catalog: Catalog): string {
+  const model = explicitModel ?? DEFAULT_MODEL[provider] ?? catalog.firstModel(provider)
   if (model === undefined) throw new LlmSelectionError(`provider "${provider}" has no models; pass --model`)
   return model
+}
+
+/**
+ * The `llm-pi-ai` profile for a catalog provider. A model the user names is declared on the route so
+ * the chat can start on one the installed catalog does not list yet; the catalog entry of the same
+ * id, when there is one, still supplies its capabilities. A model the catalog lacks also gets the
+ * provider's dominant wire protocol, because a provider whose catalog mixes protocols cannot infer it.
+ */
+function catalogProfile(provider: string, apiKeyEnv: string, explicitModel: string | undefined, catalog: Catalog): ProviderProfile {
+  if (explicitModel === undefined) return { apiKeyEnv }
+  const api = catalog.hasModel(provider, explicitModel) ? undefined : catalog.dominantApi(provider)
+  return { apiKeyEnv, ...api === undefined ? {} : { api }, models: [{ id: explicitModel }] }
 }
 
 /** Every environment variable name that could hold a key, for the "no key found" message. */
@@ -131,10 +151,11 @@ export function knownKeyNames(): string[] {
  *   a missing key for a named provider, or an endpoint without a model.
  */
 export function chooseLlm(env: Readonly<Record<string, string | undefined>>, flags: LlmFlags, catalog: Catalog): LlmChoice {
-  const baseUrl = flags.baseUrl ?? (env['CORTEX_BASE_URL'] === '' ? undefined : env['CORTEX_BASE_URL'])
+  const explicitModel = nonEmpty(flags.model) ?? nonEmpty(env['CORTEX_MODEL'])
+  const explicitProvider = nonEmpty(flags.provider) ?? nonEmpty(env['CORTEX_PROVIDER'])
+  const baseUrl = nonEmpty(flags.baseUrl) ?? nonEmpty(env['CORTEX_BASE_URL'])
   if (baseUrl !== undefined) {
-    const model = flags.model ?? (env['CORTEX_MODEL'] === '' ? undefined : env['CORTEX_MODEL'])
-    if (model === undefined) throw new LlmSelectionError('--base-url needs a model: pass --model or set CORTEX_MODEL')
+    if (explicitModel === undefined) throw new LlmSelectionError('--base-url needs a model: pass --model or set CORTEX_MODEL')
     const keyName = flags.apiKeyEnv ?? CUSTOM_KEY_ENV
     if (flags.apiKeyEnv !== undefined && (env[keyName] ?? '') === '') {
       throw new LlmSelectionError(`--api-key-env ${keyName} is not set`)
@@ -142,24 +163,24 @@ export function chooseLlm(env: Readonly<Record<string, string | undefined>>, fla
     const keyed = (env[keyName] ?? '') !== ''
     return {
       provider: CUSTOM_ROUTE,
-      model,
+      model: explicitModel,
       providers: {
         [CUSTOM_ROUTE]: {
           displayName: 'Custom endpoint',
           api: 'openai-completions',
           baseURL: baseUrl,
           ...keyed ? { apiKeyEnv: keyName } : {},
-          models: [{ id: model }],
+          models: [{ id: explicitModel }],
         },
       },
       source: `endpoint ${baseUrl}`,
     }
   }
 
-  if (flags.provider !== undefined) {
-    const provider = flags.provider
+  if (explicitProvider !== undefined) {
+    const provider = explicitProvider
     if (provider === 'deepseek' || provider === DEEPSEEK_ROUTE) {
-      return { provider: DEEPSEEK_ROUTE, model: flags.model ?? 'deepseek-flash', providers: {}, source: 'DEEPSEEK_API_KEY' }
+      return { provider: DEEPSEEK_ROUTE, model: explicitModel ?? 'deepseek-flash', providers: {}, source: 'DEEPSEEK_API_KEY' }
     }
     if (!catalog.providers().includes(provider)) {
       throw new LlmSelectionError(`unknown provider "${provider}"; known providers include ${PREFERENCE.join(', ')}`)
@@ -167,11 +188,16 @@ export function chooseLlm(env: Readonly<Record<string, string | undefined>>, fla
     const names = flags.apiKeyEnv === undefined ? keyEnvOf(provider) : [flags.apiKeyEnv]
     const found = firstSet(env, names)
     if (found === undefined) throw new LlmSelectionError(`no API key for ${provider}: set ${names.join(' or ')}`)
-    return { provider, model: modelFor(provider, flags, catalog), providers: { [provider]: { apiKeyEnv: found } }, source: found }
+    return {
+      provider,
+      model: modelFor(provider, explicitModel, catalog),
+      providers: { [provider]: catalogProfile(provider, found, explicitModel, catalog) },
+      source: found,
+    }
   }
 
   if ((env['DEEPSEEK_API_KEY'] ?? '') !== '') {
-    return { provider: DEEPSEEK_ROUTE, model: flags.model ?? 'deepseek-flash', providers: {}, source: 'DEEPSEEK_API_KEY' }
+    return { provider: DEEPSEEK_ROUTE, model: explicitModel ?? 'deepseek-flash', providers: {}, source: 'DEEPSEEK_API_KEY' }
   }
 
   const known = new Set(catalog.providers())
@@ -180,12 +206,17 @@ export function chooseLlm(env: Readonly<Record<string, string | undefined>>, fla
     if (!known.has(provider)) continue
     const found = firstSet(env, keyEnvOf(provider))
     if (found === undefined) continue
-    return { provider, model: modelFor(provider, flags, catalog), providers: { [provider]: { apiKeyEnv: found } }, source: found }
+    return {
+      provider,
+      model: modelFor(provider, explicitModel, catalog),
+      providers: { [provider]: catalogProfile(provider, found, explicitModel, catalog) },
+      source: found,
+    }
   }
 
   return {
     provider: DEEPSEEK_ROUTE,
-    model: flags.model ?? 'deepseek-flash',
+    model: explicitModel ?? 'deepseek-flash',
     providers: {},
     source: 'none',
     missing: `no API key found; set one of ${knownKeyNames().join(', ')}, or pass --base-url and --model for an OpenAI-compatible endpoint`,

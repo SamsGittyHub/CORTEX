@@ -132,6 +132,7 @@
     "@cortex-ai/cortex-host-plugin-inventory": "workspace:*",
     "@cortex-ai/cortex-host-webserver": "workspace:*",
     "@cortex-ai/cortex-launch-environment": "workspace:*",
+    "@cortex-ai/cortex-memory": "workspace:*",
     "@cortex-ai/cortex-message-feedback": "workspace:*",
     "@cortex-ai/cortex-office-to-pdf": "workspace:*",
     "@cortex-ai/cortex-persona": "workspace:*",

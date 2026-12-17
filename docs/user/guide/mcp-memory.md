@@ -6,7 +6,7 @@ These four **default-off reference configurations** connect one memory system to
 
 CORTEX also ships its own memory, [`cortex-memory`](../../../packages/memory/memory/README.md), which the terminal chat enables by default; use the examples below only to connect a memory system you already run.
 
-These third-party configurations are provided as interoperability examples only. Their inclusion does not imply endorsement, recommendation, partnership, or ongoing support by DeepSeek.
+These third-party configurations are provided as interoperability examples only. Their inclusion does not imply endorsement, recommendation, partnership, or ongoing support by the CORTEX project.
 
 ## What CORTEX does
 

@@ -38,7 +38,7 @@ cortex --profile tui --provider openai --model gpt-5-mini
 cortex --profile tui --base-url http://localhost:11434/v1 --model llama3.3
 ```
 
-Use `--provider` when several keys are set, and `--model` to pick another model. `--api-key-env NAME` reads the key from a variable of your choice. `--base-url` points at any OpenAI-compatible server, such as Ollama, LM Studio, vLLM, or a gateway; it needs `--model`, and it reads its key from `CORTEX_API_KEY` when that is set, so a local server needs none. `CORTEX_BASE_URL` and `CORTEX_MODEL` are environment forms of the two flags. A provider that needs more than an API key, such as Amazon Bedrock or Vertex AI, is configured through the Models page or a profile patch instead.
+Use `--provider` when several keys are set, and `--model` to pick another model. `--model` accepts any id the provider serves, including one the installed catalog does not list yet, such as a preview or stealth model on OpenRouter; the chat declares it on the route, using the wire protocol most of that provider's catalog models use, and the catalog entry of the same id, when there is one, still supplies its capabilities. `--api-key-env NAME` reads the key from a variable of your choice. `--base-url` points at any OpenAI-compatible server, such as Ollama, LM Studio, vLLM, or a gateway; it needs `--model`, and it reads its key from `CORTEX_API_KEY` when that is set, so a local server needs none. `CORTEX_BASE_URL` and `CORTEX_MODEL` are environment forms of the two flags. A provider that needs more than an API key, such as Amazon Bedrock or Vertex AI, is configured through the Models page or a profile patch instead.
 
 ### Starting a conversation
 

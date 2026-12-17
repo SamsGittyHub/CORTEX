@@ -160,35 +160,25 @@
   flex: none;
   width: calc(14px + var(--cortex-content-font-delta, 0px));
   height: calc(14px + var(--cortex-content-font-delta, 0px));
-  /* The fixed footprint contains the animation's layout and paint. */
+  /* The fixed footprint contains the rotation's layout and paint. */
   contain: strict;
   overflow: hidden;
 }
 
-.runningWhaleAnimated {
-  display: none;
-  position: absolute;
-  inset: 0;
+.runningMark {
+  width: 100%;
+  height: 100%;
 }
 
-.runningWhaleStill {
-  display: initial;
+@media (prefers-reduced-motion: no-preference) {
+  .runningMark {
+    animation: running-mark-spin 1.2s linear infinite;
+  }
 }
 
-@supports (mask-mode: alpha) and (mask-image: url('')) {
-  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-    .runningWhaleAnimated {
-      display: block;
-      background: currentColor;
-      mask: url('./running-whale@2x.png') center / 100% 100% no-repeat;
-      mask-mode: alpha;
-      /* Keep animated-mask repaints on an icon-sized composited layer. */
-      will-change: transform;
-    }
-
-    .runningWhaleStill {
-      display: none;
-    }
+@keyframes running-mark-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 

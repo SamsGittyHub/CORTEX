@@ -38,7 +38,7 @@ cortex --profile tui --provider openai --model gpt-5-mini
 cortex --profile tui --base-url http://localhost:11434/v1 --model llama3.3
 ```
 
-设置了多个密钥时用 `--provider`，用 `--model` 选择其他模型。`--api-key-env NAME` 从你指定的变量读取密钥。`--base-url` 指向任何兼容 OpenAI 的服务器，例如 Ollama、LM Studio、vLLM 或网关；它需要 `--model`，并在设置了 `CORTEX_API_KEY` 时从中读取密钥，所以本地服务器无需密钥。`CORTEX_BASE_URL` 和 `CORTEX_MODEL` 是这两个标志的环境变量形式。需要的不只是 API 密钥的提供方，例如 Amazon Bedrock 或 Vertex AI，请通过模型页面或 profile patch 配置。
+设置了多个密钥时用 `--provider`，用 `--model` 选择其他模型。`--model` 接受提供方能服务的任何 id，包括已安装目录尚未收录的模型，例如 OpenRouter 上的预览或隐身模型；聊天会在该路由上声明它，同 id 的目录条目（如果有）仍提供其能力。`--api-key-env NAME` 从你指定的变量读取密钥。`--base-url` 指向任何兼容 OpenAI 的服务器，例如 Ollama、LM Studio、vLLM 或网关；它需要 `--model`，并在设置了 `CORTEX_API_KEY` 时从中读取密钥，所以本地服务器无需密钥。`CORTEX_BASE_URL` 和 `CORTEX_MODEL` 是这两个标志的环境变量形式。需要的不只是 API 密钥的提供方，例如 Amazon Bedrock 或 Vertex AI，请通过模型页面或 profile patch 配置。
 
 ### 开始对话
 

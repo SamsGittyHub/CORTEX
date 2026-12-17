@@ -25,7 +25,7 @@ interface Observed {
 
 const disposers: (() => Promise<void>)[] = []
 const realInternals = { ...internals }
-const catalog = { providers: () => ['anthropic', 'openai'], firstModel: (provider: string) => `${provider}-model` }
+const catalog = { providers: () => ['anthropic', 'openai'], firstModel: (provider: string) => `${provider}-model`, hasModel: () => true, dominantApi: () => undefined }
 const tempDirs: string[] = []
 
 afterEach(async () => {

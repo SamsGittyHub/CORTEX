@@ -29,7 +29,7 @@
             - text: deepseek-flash
           - textbox "显示名称 1":
             - /placeholder: 显示名称
-            - text: DeepSeek-V41-Flash
+            - text: V4.1-Flash
           - button "模型选项 1"
           - button "删除模型 1"
           - textbox "模型 ID 2":
@@ -37,7 +37,7 @@
             - text: deepseek-v4-pro
           - textbox "显示名称 2":
             - /placeholder: 显示名称
-            - text: DeepSeek-V4-Pro
+            - text: V4-Pro
           - button "模型选项 2"
           - button "删除模型 2"
           - button "添加模型"

@@ -68,6 +68,10 @@ export interface Config {
   searchLimit: number
   /** Tools whose calls are never recorded; the memory tools themselves are always ignored. */
   ignoreTools: string[]
+  /** Maximum entries kept before oldest observations/summaries are pruned (0 disables). */
+  maxEntries?: number
+  /** Maximum age in days for captured observations/summaries (0 disables; notes are kept). */
+  maxAgeDays?: number
 }
 
 export const Config: z<Config> = z.object({
@@ -80,6 +84,8 @@ export const Config: z<Config> = z.object({
   maxBodyChars: z.number().step(1).min(80).required(),
   searchLimit: z.number().step(1).min(1).max(50).required(),
   ignoreTools: z.array(z.string()).required(),
+  maxEntries: z.number().step(1).min(0).default(5000),
+  maxAgeDays: z.number().step(1).min(0).default(90),
 })
 
 /** Per-Session facts gathered between `turn/start` and `turn/end`. */
@@ -103,6 +109,23 @@ export function apply(ctx: Context, config: Config): void {
   const store = MemoryStore.open(config.path)
   ctx.effect(() => () => { store.close() }, 'memory: close database')
   const now = (): number => Date.now()
+  const maxEntries = config.maxEntries ?? 5000
+  const maxAgeMs = (config.maxAgeDays ?? 90) * 86_400_000
+  const pruneIfConfigured = (): void => {
+    if (maxEntries > 0 || maxAgeMs > 0) {
+      store.prune({ maxEntries, maxAgeMs, now: now() })
+    }
+  }
+  pruneIfConfigured()
+  let writesSincePrune = 0
+  const recordEntry = (entry: Parameters<MemoryStore['add']>[0]): void => {
+    store.add(entry)
+    writesSincePrune += 1
+    if (writesSincePrune >= 50) {
+      writesSincePrune = 0
+      pruneIfConfigured()
+    }
+  }
   const limits: CaptureLimits = {
     maxBodyChars: config.maxBodyChars,
     ignoreTools: new Set([...config.ignoreTools, ...TOOL_NAMES]),
@@ -157,13 +180,13 @@ export function apply(ctx: Context, config: Config): void {
             originOf(live),
             limits,
           )
-          if (entry !== undefined) store.add(entry)
+          if (entry !== undefined) recordEntry(entry)
           return
         }
         case 'turn/end': {
           if (event.data.reason.kind !== 'completed' || state.request === undefined) return
           const entry = summaryFrom({ request: state.request, outcome: state.outcome }, originOf(live), limits)
-          if (entry !== undefined) store.add(entry)
+          if (entry !== undefined) recordEntry(entry)
           return
         }
         default:

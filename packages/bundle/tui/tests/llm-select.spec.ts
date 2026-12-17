@@ -8,6 +8,8 @@ import type { Catalog } from '../src/llm-select.ts'
 const catalog: Catalog = {
   providers: () => ['anthropic', 'openai', 'google', 'openrouter', 'amazon-bedrock', 'acme', 'empty', 'deepseek', 'fireworks'],
   firstModel: provider => (provider === 'empty' ? undefined : `${provider}-first`),
+  hasModel: (provider, id) => id === `${provider}-first`,
+  dominantApi: provider => (provider === 'empty' ? undefined : 'openai-completions'),
 }
 
 describe('chooseLlm without flags', () => {
@@ -26,6 +28,24 @@ describe('chooseLlm without flags', () => {
   it('accepts an alternate key variable, skips empty values, and honors --model', () => {
     const choice = chooseLlm({ GEMINI_API_KEY: '', GOOGLE_API_KEY: 'k', OPENAI_API_KEY: '' }, { model: 'gemini-2.5-flash' }, catalog)
     expect(choice).toMatchObject({ provider: 'google', model: 'gemini-2.5-flash', providers: { google: { apiKeyEnv: 'GOOGLE_API_KEY' } } })
+  })
+
+  it('declares a named model on a catalog route so a model the catalog lacks can start', () => {
+    expect(chooseLlm({ OPENROUTER_API_KEY: 'k' }, { provider: 'openrouter', model: 'stealth/space-bunny' }, catalog)).toMatchObject({
+      provider: 'openrouter', model: 'stealth/space-bunny',
+      providers: {
+        openrouter: { apiKeyEnv: 'OPENROUTER_API_KEY', api: 'openai-completions', models: [{ id: 'stealth/space-bunny' }] },
+      },
+    })
+    expect(chooseLlm({ OPENROUTER_API_KEY: 'k' }, { model: 'openrouter-first' }, catalog).providers).toEqual({
+      openrouter: { apiKeyEnv: 'OPENROUTER_API_KEY', models: [{ id: 'openrouter-first' }] },
+    })
+    expect(chooseLlm({ EMPTY_API_KEY: 'k' }, { provider: 'empty', model: 'm' }, catalog).providers).toEqual({
+      empty: { apiKeyEnv: 'EMPTY_API_KEY', models: [{ id: 'm' }] },
+    })
+    expect(chooseLlm({ OPENROUTER_API_KEY: 'k' }, { provider: 'openrouter' }, catalog).providers).toEqual({
+      openrouter: { apiKeyEnv: 'OPENROUTER_API_KEY' },
+    })
   })
 
   it('finds providers outside the preference list by their conventional variable, in name order', () => {
@@ -70,6 +90,19 @@ describe('chooseLlm with --provider', () => {
     expect(() => chooseLlm({}, { provider: 'nope' }, catalog)).toThrow(LlmSelectionError)
     expect(chooseLlm({}, { provider: 'deepseek' }, catalog)).toMatchObject({ provider: DEEPSEEK_ROUTE, model: 'deepseek-flash', providers: {} })
     expect(chooseLlm({}, { provider: DEEPSEEK_ROUTE, model: 'deepseek-v4-pro' }, catalog).model).toBe('deepseek-v4-pro')
+  })
+
+  it('honors CORTEX_PROVIDER and CORTEX_MODEL from the environment when flags are omitted', () => {
+    const choice = chooseLlm(
+      { OPENAI_API_KEY: 'k', ANTHROPIC_API_KEY: 'k', CORTEX_PROVIDER: 'openai', CORTEX_MODEL: 'gpt-5-mini' },
+      {},
+      catalog,
+    )
+    expect(choice).toMatchObject({
+      provider: 'openai',
+      model: 'gpt-5-mini',
+      providers: { openai: { apiKeyEnv: 'OPENAI_API_KEY', api: 'openai-completions', models: [{ id: 'gpt-5-mini' }] } },
+    })
   })
 })
 
@@ -116,5 +149,10 @@ describe('key names and the real catalog', () => {
     expect(piAiCatalog.providers()).toContain('anthropic')
     expect(typeof piAiCatalog.firstModel('anthropic')).toBe('string')
     expect(piAiCatalog.firstModel('not-a-provider')).toBeUndefined()
+    const first = piAiCatalog.firstModel('anthropic')!
+    expect(piAiCatalog.hasModel('anthropic', first)).toBe(true)
+    expect(piAiCatalog.hasModel('anthropic', 'not-a-model')).toBe(false)
+    expect(piAiCatalog.dominantApi('openrouter')).toBe('openai-completions')
+    expect(piAiCatalog.dominantApi('not-a-provider')).toBeUndefined()
   })
 })

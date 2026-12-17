@@ -75,7 +75,7 @@ const DeepSeekConfig = Schema.object({
     },
     {
       id: 'deepseek-v4-pro',
-      name: 'DeepSeek-V4-Pro',
+      name: 'V4-Pro',
       description: '',
       contextWindow: 1_000_000,
     },
@@ -89,7 +89,7 @@ const DEFAULT_DEEPSEEK_MODELS = [
     description: 'Preserved hidden detail',
     contextWindow: 1_000_000,
   },
-  { id: 'deepseek-v4-pro', name: 'DeepSeek-V4-Pro', contextWindow: 1_000_000 },
+  { id: 'deepseek-v4-pro', name: 'V4-Pro', contextWindow: 1_000_000 },
 ]
 
 function wireNamespaces(): SettingsNamespaceView[] {
@@ -1936,7 +1936,7 @@ it.each([en, zh])('edits the account model catalog without credential or endpoin
           description: 'Preserved hidden detail',
           contextWindow: 1_000_000,
         },
-        { id: 'deepseek-v4-pro', name: 'DeepSeek-V4-Pro', contextWindow: 1_000_000 },
+        { id: 'deepseek-v4-pro', name: 'V4-Pro', contextWindow: 1_000_000 },
       ],
     }],
     0,
@@ -1995,7 +1995,7 @@ it('opens the account row from the section and saves to its own namespace', asyn
           description: 'Preserved hidden detail',
           contextWindow: 1_000_000,
         },
-        { id: 'deepseek-v4-pro', name: 'DeepSeek-V4-Pro', contextWindow: 1_000_000 },
+        { id: 'deepseek-v4-pro', name: 'V4-Pro', contextWindow: 1_000_000 },
       ],
     }],
     0,

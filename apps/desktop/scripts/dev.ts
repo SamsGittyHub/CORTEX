@@ -10,6 +10,7 @@ import type { DesktopRelease } from '../src/release.ts'
 import { developmentRuntimeDirectory, resolveDesktopBuildTarget } from './desktop-build-paths.mjs'
 import { prepareDevelopmentProject } from './development-project.ts'
 import { prepareDevelopmentApp } from './development-app.ts'
+import { linuxDevelopmentRuntimeDirectory, prepareLinuxDevelopmentRuntime } from './linux-dev-runtime.ts'
 import { preparePrimaryRuntime } from './prepare-primary-runtime.ts'
 
 const APP_ROOT = resolve(import.meta.dirname, '..')
@@ -56,7 +57,7 @@ async function runPackageScript(script: string, cwd: string): Promise<void> {
   await run(process.execPath, [packageManager, 'run', script], cwd)
 }
 
-async function launchElectron(): Promise<void> {
+async function launchElectron(primaryRuntimeDir: string): Promise<void> {
   const require = createRequire(import.meta.url)
   const electron: unknown = require('electron')
   if (typeof electron !== 'string') throw new Error('desktop development: electron executable is unavailable')
@@ -68,7 +69,7 @@ async function launchElectron(): Promise<void> {
   const environment: NodeJS.ProcessEnv = {
     ...process.env,
     CORTEX_HOME: home,
-    CORTEX_DESKTOP_PRIMARY_RUNTIME_DIR: process.env.CORTEX_DESKTOP_PRIMARY_RUNTIME_DIR ?? developmentRuntimeDirectory(),
+    CORTEX_DESKTOP_PRIMARY_RUNTIME_DIR: process.env.CORTEX_DESKTOP_PRIMARY_RUNTIME_DIR ?? primaryRuntimeDir,
     CORTEX_DESKTOP_HOST_INSPECT_PORT: String(hostPort),
     CORTEX_DESKTOP_OPEN_DEVTOOLS: process.env.CORTEX_DESKTOP_OPEN_DEVTOOLS ?? '1',
     ELECTRON_ENABLE_LOGGING: process.env.ELECTRON_ENABLE_LOGGING ?? '1',
@@ -83,6 +84,7 @@ async function launchElectron(): Promise<void> {
     return
   }
   await run(electron, [
+    ...(process.platform === 'linux' ? ['--ozone-platform-hint=auto'] : []),
     `--inspect=127.0.0.1:${String(mainPort)}`,
     `--remote-debugging-port=${String(rendererPort)}`,
     `--user-data-dir=${userData}`,
@@ -91,7 +93,12 @@ async function launchElectron(): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const { values } = parseArgs({ options: { 'skip-build': { type: 'boolean', default: false } } })
+  const { values } = parseArgs({
+    options: {
+      'skip-build': { type: 'boolean', default: false },
+      'prepare-only': { type: 'boolean', default: false },
+    },
+  })
   if (!values['skip-build']) {
     await runPackageScript('build', REPOSITORY_ROOT)
     await runPackageScript('build', APP_ROOT)
@@ -112,16 +119,24 @@ async function main(): Promise<void> {
       { encoding: 'utf8', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } }).trim(),
     pnpmVersion,
   }
+  const isLinuxDev = process.platform === 'linux'
   prepareDevelopmentProject({
     projectDir: join(DEVELOPMENT_ROOT, 'project'),
     cliDir: join(REPOSITORY_ROOT, 'apps', 'cli'),
     hostDir: join(REPOSITORY_ROOT, 'apps', 'desktop-host'),
     dependencyDir: join(REPOSITORY_ROOT, 'node_modules', '.pnpm', 'node_modules'),
     release,
-    target: resolveDesktopBuildTarget(),
+    ...(isLinuxDev
+      ? { runtimePlatform: { platform: process.platform, arch: process.arch } }
+      : { target: resolveDesktopBuildTarget() }),
   })
-  await preparePrimaryRuntime()
-  await launchElectron()
+  const primaryRuntimeDir = isLinuxDev ? prepareLinuxDevelopmentRuntime() : developmentRuntimeDirectory()
+  if (!isLinuxDev) await preparePrimaryRuntime()
+  if (values['prepare-only']) {
+    console.log(`desktop development: prepared (${linuxDevelopmentRuntimeDirectory()})`)
+    return
+  }
+  await launchElectron(primaryRuntimeDir)
 }
 
 await main().catch((error: unknown) => {

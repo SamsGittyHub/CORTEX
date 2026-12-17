@@ -34,7 +34,7 @@ describe('cortex-skill-badge', () => {
     expect(image.readUInt32BE(16)).toBe(726)
     expect(image.readUInt32BE(20)).toBe(120)
     expect(createHash('sha256').update(image).digest('hex')).toBe(
-      'f2c4f5ec9cbe847c0c763545c4d839efa8485bc74203733d0a0e8259f233c653',
+      '5c4b5d931cbf835e526a843fd2a444f7e791277087ea912f214e7e52ce977138',
     )
   })
 })

@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write README.md
 /cortex:
-  en: 350916a6971f455f
-  zh: 83e3962245767a5b
+  en: bd37ef4f08a421da
+  zh: e45227586d16b9e5
 /cortex/developer-preview:
   en: 615138a51575f4e1
   zh: 60c759f09bb971ce

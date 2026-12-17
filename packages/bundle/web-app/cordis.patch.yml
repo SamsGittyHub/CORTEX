@@ -91,6 +91,23 @@
     - id: workspace
       name: '@cortex-ai/cortex-workspace'
 
+    # Durable cross-session SQLite memory shared with the terminal profile.
+    # Set CORTEX_MEMORY=0 to disable; CORTEX_MEMORY_DB overrides the database path.
+    - id: memory
+      name: '@cortex-ai/cortex-memory'
+      config:
+        enabled: !!js "process.env.CORTEX_MEMORY !== '0'"
+        path: !!js process.env.CORTEX_MEMORY_DB || ((process.env.CORTEX_HOME || (process.env.HOME || process.env.USERPROFILE) + '/.cortex') + '/memory/memory.db')
+        capture: true
+        injectContext: true
+        contextMaxEntries: 20
+        contextMaxChars: 4000
+        maxBodyChars: 400
+        searchLimit: 10
+        ignoreTools: []
+        maxEntries: 5000
+        maxAgeDays: 90
+
     - id: session-reference
       name: '@cortex-ai/cortex-session-reference'
 

@@ -13,6 +13,12 @@ import type { EntryType, MemoryEntry, NewEntry, SearchHit } from './types.ts'
 /** The schema version this build writes and reads. */
 export const MEMORY_SCHEMA_VERSION = 1
 
+/** Sequential forward migrations keyed by source `user_version`. */
+const MIGRATIONS: Readonly<Record<number, (db: DatabaseSync) => void>> = {}
+
+/** Milliseconds in one day, used for recency weighting in search. */
+const DAY_MS = 86_400_000
+
 /** Longest snippet returned with a hit, in characters. */
 const SNIPPET_CHARS = 200
 
@@ -72,11 +78,27 @@ export class MemoryStore {
     }
     const db = new DatabaseSync(actual)
     try {
-      const { user_version: version } = db.prepare('PRAGMA user_version').get() as { user_version: number }
-      if (version !== 0 && version !== MEMORY_SCHEMA_VERSION) {
+      let { user_version: version } = db.prepare('PRAGMA user_version').get() as { user_version: number }
+      if (version > MEMORY_SCHEMA_VERSION || version < 0) {
         throw new Error(`memory database at "${actual}" has schema version ${String(version)}, incompatible with this build (${String(MEMORY_SCHEMA_VERSION)})`)
       }
       db.exec('PRAGMA journal_mode = WAL')
+      while (version > 0 && version < MEMORY_SCHEMA_VERSION) {
+        const migrate = MIGRATIONS[version]
+        if (migrate === undefined) {
+          throw new Error(`memory database at "${actual}" has schema version ${String(version)}, incompatible with this build (${String(MEMORY_SCHEMA_VERSION)})`)
+        }
+        db.exec('BEGIN')
+        try {
+          migrate(db)
+          version += 1
+          db.exec(`PRAGMA user_version = ${String(version)}`)
+          db.exec('COMMIT')
+        } catch (migrationError: unknown) {
+          db.exec('ROLLBACK')
+          throw migrationError
+        }
+      }
       db.exec(`
         CREATE TABLE IF NOT EXISTS entries (
           id      INTEGER PRIMARY KEY,
@@ -90,6 +112,7 @@ export class MemoryStore {
           files   TEXT NOT NULL
         ) STRICT;
         CREATE INDEX IF NOT EXISTS entries_project_ts ON entries (project, ts);
+        CREATE INDEX IF NOT EXISTS entries_ts ON entries (ts);
         CREATE VIRTUAL TABLE IF NOT EXISTS entries_fts USING fts5(
           title, body, content='entries', content_rowid='id', tokenize='porter unicode61'
         );
@@ -135,24 +158,33 @@ export class MemoryStore {
   }
 
   /**
-   * Search titles and bodies, best match first. Every word must match, by prefix; when nothing does, any word may.
+   * Search titles and bodies, best match first with a gentle recency and note preference.
+   * Every word must match, by prefix; when nothing does, any word may.
    * @param query - words to look for.
-   * @param options - the project to search (all projects when absent) and the result cap.
+   * @param options - the project to search (all projects when absent), the result cap, and optional clock timestamp.
    * @returns matching entries as hits.
    */
-  search(query: string, options: { project?: string | undefined; limit: number }): SearchHit[] {
+  search(query: string, options: { project?: string | undefined; limit: number; now?: number | undefined }): SearchHit[] {
+    const now = options.now ?? Date.now()
     for (const joiner of ['AND', 'OR'] as const) {
       const expression = ftsExpression(query, joiner)
       if (expression === undefined) return []
       const scope = options.project === undefined ? '' : 'AND e.project = ?'
+      const params = options.project === undefined
+        ? [expression, now, options.limit]
+        : [expression, options.project, now, options.limit]
       const rows = this.db.prepare(`
         SELECT e.id, e.type, e.ts, e.project, e.title, e.body
         FROM entries_fts f JOIN entries e ON e.id = f.rowid
         WHERE entries_fts MATCH ? ${scope}
-        ORDER BY bm25(entries_fts, 4.0, 1.0)
+        ORDER BY
+          bm25(entries_fts, 4.0, 1.0)
+          - (0.2 / (1.0 + MAX(0.0, (? - e.ts) / ${String(DAY_MS)}.0)))
+          - (CASE WHEN e.type = 'note' THEN 0.15 ELSE 0.0 END),
+          e.ts DESC,
+          e.id DESC
         LIMIT ?
-      `).all(...options.project === undefined ? [expression, options.limit] : [expression, options.project, options.limit]) as
-        HitRow[]
+      `).all(...params) as HitRow[]
       if (rows.length > 0) return rows.map(toHit)
     }
     return []
@@ -215,8 +247,49 @@ export class MemoryStore {
     return row.n
   }
 
-  /** Close the database. */
+  /**
+   * Prune expired and excess entries to keep the database bounded.
+   * Age expiry preserves user-authored `note` entries; capacity pruning drops oldest
+   * observations first, then summaries, and only then notes.
+   * @param options - optional age cutoff in ms, total entry cap, and current clock timestamp.
+   * @returns total entries removed.
+   */
+  prune(options: { maxEntries?: number | undefined; maxAgeMs?: number | undefined; now?: number | undefined }): number {
+    let removed = 0
+    const now = options.now ?? Date.now()
+    if (options.maxAgeMs !== undefined && options.maxAgeMs > 0) {
+      const cutoff = now - options.maxAgeMs
+      removed += Number(
+        this.db.prepare("DELETE FROM entries WHERE type != 'note' AND ts < ?").run(cutoff).changes,
+      )
+    }
+    if (options.maxEntries !== undefined && options.maxEntries > 0) {
+      const excess = this.count() - options.maxEntries
+      if (excess > 0) {
+        removed += Number(
+          this.db.prepare(`
+            DELETE FROM entries WHERE id IN (
+              SELECT id FROM entries
+              ORDER BY
+                CASE type WHEN 'observation' THEN 0 WHEN 'summary' THEN 1 ELSE 2 END ASC,
+                ts ASC,
+                id ASC
+              LIMIT ?
+            )
+          `).run(excess).changes,
+        )
+      }
+    }
+    return removed
+  }
+
+  /** Close the database after checkpointing the WAL when possible. */
   close(): void {
+    try {
+      this.db.exec('PRAGMA wal_checkpoint(TRUNCATE)')
+    } catch {
+      // In-memory or read-only databases do not require WAL checkpointing.
+    }
     this.db.close()
   }
 }

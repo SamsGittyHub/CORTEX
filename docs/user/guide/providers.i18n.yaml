@@ -5,9 +5,9 @@
 /configure-models:
   en: 1b337ec31d4e4944
   zh: 0975245b68dba8d1
-/configure-models/configure-deepseek:
-  en: f143293098e266f6
-  zh: cfe5645b5f960f24
+/configure-models/configure-the-official-provider:
+  en: d51397f0034a4cc3
+  zh: 7656851fbed6d412
 /configure-models/add-a-third-party-provider:
   en: 978bcedafbb19350
   zh: dfa8cc578322db4f

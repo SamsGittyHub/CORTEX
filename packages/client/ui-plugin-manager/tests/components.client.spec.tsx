@@ -881,17 +881,17 @@ describe('PluginManagerPage', () => {
   })
 
   it.each([
-    { locale: en, placeholder: 'for example cortex-plugin-whale-pet' },
-    { locale: zh, placeholder: '例如 cortex-plugin-whale-pet' },
+    { locale: en, placeholder: 'for example cortex-plugin-hello-pet' },
+    { locale: zh, placeholder: '例如 cortex-plugin-hello-pet' },
   ])('uses the package example in $placeholder and the install guide', ({ locale, placeholder }) => {
     const { actions, setLanguage } = renderTab({ install: { ...IDLE_INSTALL, open: true } })
     setLanguage(locale)
     expect(screen.getByPlaceholderText(placeholder)).toBeTruthy()
     expect(screen.getByText(locale.installUpgradeNotice)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: locale.installGuideToggle }))
-    expect(screen.getByText('cortex-plugin-whale-pet')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: locale.installGuideFillAria.replace('{example}', 'cortex-plugin-whale-pet') }))
-    expect(actions.editInstallSpec).toHaveBeenCalledExactlyOnceWith('cortex-plugin-whale-pet')
+    expect(screen.getByText('cortex-plugin-hello-pet')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: locale.installGuideFillAria.replace('{example}', 'cortex-plugin-hello-pet') }))
+    expect(actions.editInstallSpec).toHaveBeenCalledExactlyOnceWith('cortex-plugin-hello-pet')
   })
 
   it.each([

@@ -147,6 +147,33 @@ describe('MemoryStore', () => {
     expect(store.count()).toBe(3)
     expect(store.count('/b')).toBe(2)
   })
+
+  it('prefers newer entries when text relevance is equal', () => {
+    const store = open()
+    const older = store.add(entry({ ts: 1_000, title: 'deploy', body: 'run deploy script' }))
+    const newer = store.add(entry({ ts: 1_000 + 30 * 86_400_000, title: 'deploy', body: 'run deploy script' }))
+    const hits = store.search('deploy', { limit: 5, now: 1_000 + 30 * 86_400_000 })
+    expect(hits.map(hit => hit.id)).toEqual([newer, older])
+  })
+
+  it('prunes expired non-note entries and enforces entry cap while preserving notes first', () => {
+    const store = open()
+    const now = 100 * 86_400_000
+    const oldObs = store.add(entry({ type: 'observation', ts: 1000, title: 'ancient obs' }))
+    const oldNote = store.add(entry({ type: 'note', ts: 1000, title: 'ancient note' }))
+    const midObs = store.add(entry({ type: 'observation', ts: now - 1000, title: 'recent obs' }))
+    const summary = store.add(entry({ type: 'summary', ts: now - 500, title: 'recent summary' }))
+
+    const removedByAge = store.prune({ maxAgeMs: 10 * 86_400_000, now })
+    expect(removedByAge).toBe(1)
+    expect(store.get([oldObs])).toEqual([])
+    expect(store.get([oldNote])).toHaveLength(1)
+
+    const removedByCap = store.prune({ maxEntries: 2, now })
+    expect(removedByCap).toBe(1)
+    expect(store.get([midObs])).toEqual([])
+    expect(store.get([oldNote, summary])).toHaveLength(2)
+  })
 })
 
 describe('MemoryStore persistence', () => {

@@ -64,7 +64,7 @@ export function pathsFrom(argumentsJson: string): string[] {
     if (typeof value === 'string') found.push(value)
     else if (Array.isArray(value)) found.push(...value.filter((item): item is string => typeof item === 'string'))
   }
-  return [...new Set(found)]
+  return [...new Set(found.map(item => scrub(item).trim()).filter(item => item !== ''))]
 }
 
 /**

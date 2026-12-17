@@ -3,4 +3,4 @@
     - group "DeepSeek":
       - text: DeepSeek
       - menuitemradio "Messages Flash" [checked]
-      - menuitemradio "DeepSeek-V4-Pro"
+      - menuitemradio "V4-Pro"

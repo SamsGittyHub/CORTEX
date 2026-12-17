@@ -18,11 +18,11 @@
   en: 7bae72c97d0449f5
   zh: 4589ecc2b216edc5
 /cortex-ai-cortex-client-ui-primitives/use-this-package/component-catalog:
-  en: e12f05a49098161c
-  zh: 1c82cdf52b5b767b
+  en: fa105eeab685d20a
+  zh: 4b6f7f306c347cc1
 /cortex-ai-cortex-client-ui-primitives/use-this-package/controls-and-icons:
-  en: 66402b55068a3aeb
-  zh: ab4b37e4f5eaca2b
+  en: df45335914d40b1e
+  zh: 56b70f8a56128e16
 /cortex-ai-cortex-client-ui-primitives/use-this-package/rendering-agent-output:
   en: 29b00ff623468d6e
   zh: 0a45888c465dbbad
@@ -54,8 +54,8 @@
   en: ca75c51c89c2c9b0
   zh: de54f3467ef3b9be
 /cortex-ai-cortex-client-ui-primitives/known-limitations-and-deferred-work:
-  en: 486ec4a70704587b
-  zh: 280c9968367e4314
+  en: a7f77929437b8faf
+  zh: 3dbbb59953dd0594
 /cortex-ai-cortex-client-ui-primitives/known-limitations-and-deferred-work/dev-note:
   en: ae1d5d1bcc80c932
   zh: 15709ccdbfcdf26c

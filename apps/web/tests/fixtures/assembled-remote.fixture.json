@@ -105,7 +105,7 @@
             },
             {
               "id": "deepseek-v4-pro",
-              "name": "DeepSeek-V4-Pro",
+              "name": "V4-Pro",
               "description": "复杂任务",
               "reasoning": {
                 "efforts": [
