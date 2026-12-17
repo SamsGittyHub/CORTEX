@@ -1,13 +1,13 @@
 import type { Context } from '@cortex-ai/cordis'
 import base from '../styles/base.css?inline'
 import cornerShape from '../styles/corner-shape.css?inline'
-import cyberpunk from '../styles/cyberpunk.css?inline'
 import designPlatform from '../styles/design-platform.css?inline'
 import focus from '../styles/focus.css?inline'
 import onboarding from '../styles/onboarding.css?inline'
 import scrollbar from '../styles/scrollbar.css?inline'
 import gradientShadowText from '../styles/gradient-shadow-text.css?inline'
 import shiki from '../styles/shiki.css?inline'
+import studio from '../styles/studio.css?inline'
 
 const PLUGIN_ID = '@cortex-ai/cortex-client-ui-theme'
 
@@ -20,7 +20,7 @@ const STYLES = [
   ['scrollbar.css', scrollbar],
   ['gradient-shadow-text.css', gradientShadowText],
   ['shiki.css', shiki],
-  ['cyberpunk.css', cyberpunk],
+  ['studio.css', studio],
 ] as const
 
 /**

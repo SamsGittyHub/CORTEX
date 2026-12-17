@@ -1,6 +1,7 @@
 /** Mount the local React renderer before Electron reveals the welcome window. */
 import '@cortex-ai/cortex-client-ui-theme/src/styles/design-platform.css'
 import '@cortex-ai/cortex-client-ui-theme/src/styles/gradient-shadow-text.css'
+import '@cortex-ai/cortex-client-ui-theme/src/styles/studio.css'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import { Welcome } from './WelcomePage.tsx'

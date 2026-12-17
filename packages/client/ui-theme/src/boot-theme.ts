@@ -8,13 +8,13 @@
 import type { IndexInjection } from '@cortex-ai/cortex-host-webserver'
 import { DEFAULT_FONT_SIZE, DEFAULT_PREFERENCE, type ThemePreference } from './theme-settings.ts'
 
-/** The Cyberpunk 2077 sheet renders both preferences as one dark palette, so the canvas is the same. */
-const LIGHT_BACKGROUND = '#07070d'
-const DARK_BACKGROUND = '#07070d'
+/** Precision Obsidian Studio boot canvas colors (Alabaster Light / Obsidian Dark). */
+const LIGHT_BACKGROUND = '#fafafc'
+const DARK_BACKGROUND = '#0b0c10'
 
 /** CSS that colors the document canvas before any script executes. */
 function bootThemeStyle(preference: ThemePreference): string {
-  const light = `:root{color-scheme:dark}body{background-color:${LIGHT_BACKGROUND};--cortex-boot-bg:${LIGHT_BACKGROUND}}`
+  const light = `:root{color-scheme:light}body{background-color:${LIGHT_BACKGROUND};--cortex-boot-bg:${LIGHT_BACKGROUND}}`
   const dark = `:root{color-scheme:dark}body{background-color:${DARK_BACKGROUND};--cortex-boot-bg:${DARK_BACKGROUND}}`
   if (preference === 'light') return light
   if (preference === 'dark') return dark

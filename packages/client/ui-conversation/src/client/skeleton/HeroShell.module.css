@@ -16,8 +16,7 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  /* figma 75:8208: 12 between title block / workspace / card. */
-  gap: 12px;
+  gap: 16px;
   width: 100%;
   max-width: var(--cortex-composer-card-max-width);
   overflow: visible;
@@ -38,10 +37,10 @@
   row-gap: 12px;
   align-items: center;
   justify-content: center;
-  font-size: 27px;
-  line-height: 34px;
+  font-size: 28px;
+  line-height: 36px;
   font-weight: 500;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.025em;
   color: var(--dsw-alias-label-primary);
 }
 
@@ -62,19 +61,18 @@
 
 .previewBadge {
   align-self: flex-start;
-  margin-top: 2px;
-  padding: 1px 8px 0;
-  border: 0.5px solid var(--dsw-alias-border-l3);
+  margin-top: 3px;
+  padding: 1px 8px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
   border-radius: 999px;
   corner-shape: round;
-  background: color-mix(in srgb, var(--dsw-alias-state-business-tertiary) 75%, transparent);
+  background: var(--dsw-alias-state-business-tertiary);
   color: var(--dsw-alias-state-business-primary);
-  font-family: var(--ds-font-family-code);
+  font-family: var(--dsw-font-family);
   font-size: 11px;
-  line-height: 18px;
+  line-height: 17px;
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   white-space: nowrap;
 }
 
@@ -85,11 +83,11 @@
   justify-content: center;
 }
 
-/* The hero mark stays in the same primary ink as its headline with a subtle ambient halo. */
+/* The hero mark stays in primary ink with a subtle studio ambient shadow. */
 .mark {
   display: block;
   color: var(--dsw-alias-label-primary);
-  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--dsw-alias-state-business-primary) 26%, transparent));
+  filter: drop-shadow(0 2px 12px color-mix(in srgb, var(--dsw-alias-state-business-primary) 18%, transparent));
 }
 
 /* Workspace row sits 12px above the input card (figma y80 → y112). */

@@ -382,7 +382,7 @@ export default withMermaid({
     },
   },
   // The Cyberpunk 2077 palette is dark only.
-  appearance: 'force-dark',
+  appearance: 'dark',
   mermaid: {},
   themeConfig: sharedTheme,
 })
